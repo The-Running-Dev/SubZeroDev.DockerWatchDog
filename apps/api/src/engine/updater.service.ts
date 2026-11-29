@@ -160,8 +160,15 @@ export class UpdaterService implements OnApplicationBootstrap, OnApplicationShut
   private async update(run: UpdateRun): Promise<void> {
     const running = (await this.docker.listContainers()).filter((c) => c.Project && c.State === 'running');
     const checker = new ImageChecker(this.docker, this.runner, this.log, run.dryRun);
+    const own = await this.ownProject(running);
 
     for (const group of groupByProject(running)) {
+      if (group.Project === own) {
+        this.log.info(`${own}: skipped, the watchdog runs in it; deploy it another way`);
+        run.skipped++;
+        continue;
+      }
+
       if (!this.included(group.Project)) {
         run.skipped++;
         continue;
@@ -223,6 +230,16 @@ export class UpdaterService implements OnApplicationBootstrap, OnApplicationShut
 
     if (code === 0) this.log.info(`Pruned unused images${reclaimed(stdout)}`);
     else this.log.warn(`Image prune failed: ${stderr.trim()}`);
+  }
+
+  /**
+   * The project of the watchdog's own container. Compose stops the old container before it
+   * starts the new one, so recreating this project would stop the update part way through.
+   */
+  private async ownProject(containers: DockerContainer[]): Promise<string | undefined> {
+    const id = await this.docker.selfContainerId();
+
+    return id ? containers.find((c) => c.Id.startsWith(id))?.Project : undefined;
   }
 
   /** IncludeProjects when it is set, else everything not in ExcludeProjects. Case does not matter. */
