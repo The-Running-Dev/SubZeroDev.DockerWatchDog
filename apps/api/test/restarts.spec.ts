@@ -8,6 +8,9 @@ const tree = tempTree({
   'apps/media/docker-compose.yml.bak': '',
   'apps/media/docker-compose.prod.yml': '',
   'apps/media/docker-compose.base.yml': '',
+  'portainer/compose/27/abc123/compose.yaml': '',
+  'portainer/compose/27/abc123/compose.tunnel.yaml': '',
+  'portainer/compose/27/abc123/stack.env': '',
 });
 
 describe('Projects, containers and the webhook', () => {
@@ -47,9 +50,9 @@ describe('Projects, containers and the webhook', () => {
     expect(t.runner.calls).toEqual([]);
     expect(res.body).toMatchObject({ success: true, dryRun: true, kind: 'project', target: 'web' });
     expect(res.body.commands).toEqual([
-      'docker compose pull',
-      'docker compose down --remove-orphans --volumes',
-      'docker compose up -d --force-recreate --remove-orphans --always-recreate-deps',
+      'docker compose --project-name web pull',
+      'docker compose --project-name web down --remove-orphans --volumes',
+      'docker compose --project-name web up -d --force-recreate --remove-orphans --always-recreate-deps',
     ]);
   });
 
@@ -63,6 +66,74 @@ describe('Projects, containers and the webhook', () => {
       ['compose', ...files, 'up', '-d', '--always-recreate-deps', '--remove-orphans'],
     ]);
     expect(t.runner.calls[0]?.cwd?.replaceAll('\\', '/')).toMatch(/apps\/media$/);
+  });
+
+  it('restarts a project by the project name on its containers, the way compose ran it', async () => {
+    const stack = '/data/compose/27/abc123';
+
+    t.docker.containers.push(
+      container('biblestudy-app-1', {
+        project: 'biblestudy',
+        service: 'app',
+        workingDir: stack,
+        configFiles: `${stack}/compose.yaml,${stack}/compose.tunnel.yaml`,
+      }),
+    );
+
+    const res = await request(server()).post('/api/projects/biblestudy/restart').send({}).expect(200);
+
+    expect(res.body).toMatchObject({ success: true, target: 'biblestudy' });
+    expect(t.runner.calls[0]?.args).toEqual([
+      'compose',
+      '--project-name',
+      'biblestudy',
+      '--file',
+      'compose.yaml',
+      '--file',
+      'compose.tunnel.yaml',
+      '--env-file',
+      'stack.env',
+      'pull',
+    ]);
+    expect(t.runner.calls[0]?.cwd?.replaceAll('\\', '/')).toMatch(/portainer\/compose\/27\/abc123$/);
+  });
+
+  it("finds a project by its containers' working directory when its name is not a directory", async () => {
+    await request(server()).post('/api/projects/other/restart').send({}).expect(200);
+
+    expect(t.runner.calls[0]?.args).toEqual([
+      'compose',
+      '--project-name',
+      'other',
+      '--file',
+      'docker-compose.base.yml',
+      '--file',
+      'docker-compose.prod.yml',
+      'pull',
+    ]);
+  });
+
+  it('finds a project by directory when the engine cannot be reached', async () => {
+    const list = t.docker.listContainers;
+
+    t.docker.listContainers = async () => {
+      throw new Error('engine down');
+    };
+
+    try {
+      await request(server()).post('/api/projects/media/restart').send({}).expect(200);
+    } finally {
+      t.docker.listContainers = list;
+    }
+
+    expect(t.runner.calls[0]?.args).toEqual([
+      'compose',
+      '--file',
+      'docker-compose.base.yml',
+      '--file',
+      'docker-compose.prod.yml',
+      'pull',
+    ]);
   });
 
   it('stops at the first failing step and answers 500 with the details', async () => {
@@ -143,7 +214,7 @@ describe('Projects, containers and the webhook', () => {
 
     expect(t.runner.calls).toEqual([]);
     expect(res.body).toMatchObject({ success: true, projectOrContainerId: 'web' });
-    expect(res.body.details).toContain('docker compose down --remove-orphans');
+    expect(res.body.details).toContain('docker compose --project-name web down --remove-orphans');
     expect(res.body.details).not.toContain('--volumes');
   });
 
