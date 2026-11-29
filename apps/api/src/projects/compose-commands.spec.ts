@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { containerRestartSteps, formatCommand, projectRestartSteps, serviceRecreateSteps } from './compose-commands.js';
 
-const project = { name: 'web', directory: '/projects/web', fileArgs: ['--file', 'docker-compose.prod.yml'] };
+const project = { name: 'web', directory: '/projects/web', composeArgs: ['--file', 'docker-compose.prod.yml'] };
 const plan = { pull: true, hardReset: false, deleteVolumes: false, upArgs: [] };
 
 describe('projectRestartSteps', () => {
@@ -44,7 +44,7 @@ describe('projectRestartSteps', () => {
 
 describe('serviceRecreateSteps', () => {
   it('pulls and recreates one service without its dependencies', () => {
-    expect(serviceRecreateSteps({ ...project, fileArgs: [] }, 'app', true).map((s) => s.args)).toEqual([
+    expect(serviceRecreateSteps({ ...project, composeArgs: [] }, 'app', true).map((s) => s.args)).toEqual([
       ['compose', 'pull', 'app'],
       ['compose', 'up', '-d', '--no-deps', '--force-recreate', 'app'],
     ]);

@@ -92,15 +92,23 @@ describe('Projects, containers and the webhook', () => {
     await request(server()).post('/api/containers/web-app-1/restart').send({ pull: true }).expect(200);
 
     expect(t.runner.calls.map((c) => c.args)).toEqual([
-      ['compose', 'pull', 'app'],
-      ['compose', 'up', '-d', '--no-deps', '--force-recreate', 'app'],
+      ['compose', '--project-name', 'web', 'pull', 'app'],
+      ['compose', '--project-name', 'web', 'up', '-d', '--no-deps', '--force-recreate', 'app'],
     ]);
   });
 
   it('finds the project by its working directory when the project name differs', async () => {
     await request(server()).post('/api/containers/media-api/restart').send({}).expect(200);
 
-    expect(t.runner.calls[0]?.args).toContain('docker-compose.prod.yml');
+    expect(t.runner.calls[0]?.args.slice(0, 7)).toEqual([
+      'compose',
+      '--project-name',
+      'other',
+      '--file',
+      'docker-compose.base.yml',
+      '--file',
+      'docker-compose.prod.yml',
+    ]);
   });
 
   it('restarts standalone containers, or when asked to, with docker restart', async () => {
@@ -145,7 +153,7 @@ describe('Projects, containers and the webhook', () => {
       .send({ event: 'update-container', data: { projectOrContainerId: 'web-app-1' } })
       .expect(200);
 
-    expect(t.runner.calls.map((c) => c.args[1])).toEqual(['pull', 'up']);
+    expect(t.runner.calls.map((c) => c.args[3])).toEqual(['pull', 'up']);
   });
 
   it('webhook: 404 and 500 carry a WebhookResponse', async () => {

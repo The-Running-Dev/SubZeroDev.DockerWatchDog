@@ -12,6 +12,7 @@ export const COMPOSE_SERVICE_LABEL = 'com.docker.compose.service';
 export const COMPOSE_WORKING_DIR_LABEL = 'com.docker.compose.project.working_dir';
 export const HEALTHY_STATES: ReadonlySet<string> = new Set(['healthy', 'running']);
 const COMPOSE_CONFIG_FILES_LABEL = 'com.docker.compose.project.config_files';
+export const COMPOSE_ENVIRONMENT_FILE_LABEL = 'com.docker.compose.project.environment_file';
 
 const RECONNECT_DELAY_MS = 5_000;
 const CHANGE_DEBOUNCE_MS = 1_000;
