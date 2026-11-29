@@ -202,8 +202,8 @@ export class UpdaterService implements OnApplicationBootstrap, OnApplicationShut
     if (!project) return outcome(false, '⚠️ Compose Files Not Found.');
 
     try {
-      const result = await this.projects.restart(
-        project.name,
+      const result = await this.projects.restartProject(
+        project,
         { pull: false, hardReset: false, deleteVolumes: false, dryRun },
         'updater',
       );

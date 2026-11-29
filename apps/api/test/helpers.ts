@@ -116,7 +116,7 @@ export class FakeDocker {
 
 export function container(
   name: string,
-  compose?: { project: string; service: string; workingDir?: string },
+  compose?: { project: string; service: string; workingDir?: string; configFiles?: string },
   image = 'nginx:latest',
 ): DockerContainer {
   const labels: Record<string, string> = compose
@@ -140,7 +140,7 @@ export function container(
     State: 'running',
     Project: compose?.project,
     Service: compose?.service,
-    ConfigFiles: '',
+    ConfigFiles: compose?.configFiles ?? '',
   };
 }
 

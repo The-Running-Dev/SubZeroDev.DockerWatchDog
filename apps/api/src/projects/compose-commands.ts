@@ -29,7 +29,7 @@ export function projectRestartSteps(project: LocatedProject, plan: ProjectRestar
     throw new Error('deleteVolumes needs hardReset');
   }
 
-  const base = ['compose', ...project.fileArgs];
+  const base = ['compose', ...project.composeArgs];
   const cwd = project.directory;
   const steps: CommandStep[] = [];
 
@@ -52,7 +52,7 @@ export function projectRestartSteps(project: LocatedProject, plan: ProjectRestar
 
 /** Recreates one compose service without touching the services it depends on. */
 export function serviceRecreateSteps(project: LocatedProject, service: string, pull: boolean): CommandStep[] {
-  const base = ['compose', ...project.fileArgs];
+  const base = ['compose', ...project.composeArgs];
   const cwd = project.directory;
 
   return [

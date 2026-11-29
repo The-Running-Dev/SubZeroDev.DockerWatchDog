@@ -14,6 +14,9 @@ const tree = tempTree({
   'media/compose.yaml': '',
   'db/compose.yaml': '',
   'watchdog/compose.yaml': '',
+  'portainer/compose/27/abc123/compose.yaml': '',
+  'portainer/compose/27/abc123/compose.tunnel.yaml': '',
+  'portainer/compose/27/abc123/stack.env': '',
 });
 
 describe('Updater', () => {
@@ -140,6 +143,42 @@ describe('Updater', () => {
     // Not in a container: nothing is skipped.
     t.docker.selfId = null;
     expect(await updater.run('api')).toMatchObject({ checked: 4, skipped: 0 });
+  });
+
+  it('recreates a Portainer stack the way Portainer created it', async () => {
+    const stack = '/data/compose/27/abc123';
+
+    t.docker.containers = [
+      container(
+        'biblestudy-app-1',
+        {
+          project: 'biblestudy',
+          service: 'app',
+          workingDir: stack,
+          configFiles: `${stack}/compose.yaml,${stack}/compose.tunnel.yaml`,
+        },
+        'ghcr.io/org/biblestudy:latest',
+      ),
+    ];
+    pulled = { 'ghcr.io/org/biblestudy:latest': 'sha256:new' };
+
+    const run = (await updater.run('api'))!;
+    const up = t.runner.calls.find((c) => c.args.includes('up'))!;
+
+    expect(up.cwd?.replaceAll('\\', '/')).toMatch(/portainer\/compose\/27\/abc123$/);
+    expect(up.args.slice(0, 10)).toEqual([
+      'compose',
+      '--project-name',
+      'biblestudy',
+      '--file',
+      'compose.yaml',
+      '--file',
+      'compose.tunnel.yaml',
+      '--env-file',
+      'stack.env',
+      'up',
+    ]);
+    expect(run.updated).toMatchObject([{ project: 'biblestudy', success: true }]);
   });
 
   it('skips digest-pinned images', async () => {
