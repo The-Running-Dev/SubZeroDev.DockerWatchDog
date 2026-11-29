@@ -69,6 +69,8 @@ export class FakeDocker {
   health: Record<string, string> = {};
   /** References the registry has a newer image for. */
   newerInRegistry = new Set<string>();
+  /** What selfContainerId answers: the watchdog's own container ID, or a prefix of it. */
+  selfId: string | null = null;
 
   async version(): Promise<string | null> {
     return this.engineVersion;
@@ -105,6 +107,10 @@ export class FakeDocker {
 
   async hasNewerImage(reference: string): Promise<boolean> {
     return this.newerInRegistry.has(reference);
+  }
+
+  async selfContainerId(): Promise<string | null> {
+    return this.selfId;
   }
 }
 

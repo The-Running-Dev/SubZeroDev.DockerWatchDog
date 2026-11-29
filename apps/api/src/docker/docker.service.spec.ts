@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { container } from '../../test/helpers.js';
-import { groupByProject, parseHealth, splitImage, toDockerContainer } from './docker.service.js';
+import { groupByProject, ownContainerId, parseHealth, splitImage, toDockerContainer } from './docker.service.js';
+
+describe('ownContainerId', () => {
+  const id = 'a'.repeat(52) + '0123456789ab';
+  const mountinfo = [
+    '1243 1218 0:352 / / rw,relatime master:589 - overlay overlay rw,lowerdir=/var/lib/docker/overlay2/l/X',
+    `1260 1243 8:1 /var/lib/docker/containers/${id}/hostname /etc/hostname rw,relatime - ext4 /dev/sda1 rw`,
+  ].join('\n');
+
+  it.each([
+    ['the ID in the hostname bind mount', mountinfo, 'watchdog', id],
+    ['the hostname when it is a short ID', '', '0123456789ab', '0123456789ab'],
+    ['null for a hostname set by compose', '', 'watchdog', null],
+    ['null outside a container', '', 'DESKTOP-PC', null],
+  ])('%s', (_, info, host, expected) => expect(ownContainerId(info, host)).toBe(expected));
+});
 
 describe('splitImage', () => {
   it.each([

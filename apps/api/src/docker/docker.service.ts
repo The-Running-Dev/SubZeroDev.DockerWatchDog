@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { Injectable, OnApplicationBootstrap, OnApplicationShutdown, ServiceUnavailableException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { ContainerHealth, Containers, DockerContainer } from '@subzerodev/watchdog-shared';
@@ -110,6 +112,19 @@ export class DockerService implements OnApplicationBootstrap, OnApplicationShutd
     }
   }
 
+  /** The ID, or its 12-character prefix, of the container this process runs in; null outside a container. */
+  async selfContainerId(): Promise<string | null> {
+    let mountinfo = '';
+
+    try {
+      mountinfo = await readFile('/proc/self/mountinfo', 'utf8');
+    } catch {
+      // Not Linux.
+    }
+
+    return ownContainerId(mountinfo, hostname());
+  }
+
   onApplicationBootstrap(): void {
     void this.watchEvents();
   }
@@ -212,6 +227,19 @@ export function unhealthyContainer(event: EngineEvent): string | null {
   if (event.Type !== 'container' || action !== 'health_status: unhealthy') return null;
 
   return event.Actor?.Attributes?.name ?? null;
+}
+
+/**
+ * Docker bind-mounts a container's hostname, hosts and resolv.conf from
+ * /var/lib/docker/containers/<id>/, so its mountinfo names the full ID. The hostname, which
+ * Docker sets to the 12-character ID unless compose's `hostname:` overrides it, is the fallback.
+ */
+export function ownContainerId(mountinfo: string, host: string): string | null {
+  const mounted = mountinfo.match(/\/containers\/([0-9a-f]{64})\//);
+
+  if (mounted) return mounted[1]!;
+
+  return /^[0-9a-f]{12}$/.test(host) ? host : null;
 }
 
 export function toDockerContainer(info: Docker.ContainerInfo): DockerContainer {

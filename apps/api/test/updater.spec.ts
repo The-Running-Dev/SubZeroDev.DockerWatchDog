@@ -9,7 +9,12 @@ import { container, createTestApp, OLD_IMAGE, tempTree, type TestApp } from './h
 
 const WEBHOOK = 'https://discord.com/api/webhooks/1/test';
 
-const tree = tempTree({ 'web/compose.yaml': '', 'media/compose.yaml': '', 'db/compose.yaml': '' });
+const tree = tempTree({
+  'web/compose.yaml': '',
+  'media/compose.yaml': '',
+  'db/compose.yaml': '',
+  'watchdog/compose.yaml': '',
+});
 
 describe('Updater', () => {
   let t: TestApp;
@@ -48,6 +53,7 @@ describe('Updater', () => {
     t.docker.images = {};
     t.docker.health = {};
     t.docker.newerInRegistry.clear();
+    t.docker.selfId = null;
     t.docker.containers = [
       container('web-app', { project: 'web', service: 'app' }, 'ghcr.io/org/web:1'),
       container('web-worker', { project: 'web', service: 'worker' }, 'ghcr.io/org/web:1'),
@@ -114,6 +120,26 @@ describe('Updater', () => {
 
     Object.assign(t.config, { IncludeProjects: [], ExcludeProjects: ['Web', 'media'] });
     expect(await updater.run('api')).toMatchObject({ checked: 1, skipped: 2, updated: [{ project: 'db' }] });
+  });
+
+  it('never updates the project the watchdog runs in', async () => {
+    t.docker.containers.push(
+      container('watchdog', { project: 'watchdog', service: 'watchdog' }, 'ghcr.io/org/watchdog:latest'),
+      container('watchdog-cloudflared-1', { project: 'watchdog', service: 'cloudflared' }, 'cloudflare/cloudflared:1'),
+    );
+    pulled = { 'ghcr.io/org/watchdog:latest': 'sha256:new', 'postgres:17': 'sha256:new' };
+    // A prefix of the ID, as the hostname gives it.
+    t.docker.selfId = 'id-watchdog'.slice(0, 8);
+
+    const run = (await updater.run('api'))!;
+
+    expect(composeUps()).toEqual(['db']);
+    expect(commands()).not.toContain('pull ghcr.io/org/watchdog:latest');
+    expect(run).toMatchObject({ checked: 3, skipped: 1, updated: [{ project: 'db' }] });
+
+    // Not in a container: nothing is skipped.
+    t.docker.selfId = null;
+    expect(await updater.run('api')).toMatchObject({ checked: 4, skipped: 0 });
   });
 
   it('skips digest-pinned images', async () => {

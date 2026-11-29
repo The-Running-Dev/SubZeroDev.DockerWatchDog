@@ -82,7 +82,7 @@ Settings are read in this order, later wins:
 | `UpdaterTest`                 | `false`                                          | Log what the updater would do without changing anything                                    |
 | `PruneAfterUpdate`            | `true`                                           | Remove images no container uses after an update                                            |
 | `IncludeProjects`             | `[]`                                             | Only these projects (empty: all)                                                           |
-| `ExcludeProjects`             | `[]`                                             | Never these projects                                                                       |
+| `ExcludeProjects`             | `[]`                                             | Never these projects; the project the watchdog itself runs in is always skipped            |
 | `DockerComposeAdditionalArgs` | `["--always-recreate-deps", "--remove-orphans"]` | Options for `docker compose up`                                                            |
 | `ContainerDependencies`       | `{}`                                             | Container to the containers restarted after it, e.g. `{"vpn": ["torrents", "newsgroups"]}` |
 | `DiscordWebhookUrl`           | `""`                                             | Discord webhook; anything else turns notifications off                                     |
