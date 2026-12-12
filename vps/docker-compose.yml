@@ -18,8 +18,10 @@ services:
       - /root/.docker/config.json:/root/.docker/config.json:ro
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - proxy-net
+      - edge
 
 networks:
-  proxy-net:
-    external: true
+  # Compose owns this network and names it after the project (`watchdog_edge` on the VPS). Watchdog and the tunnel
+  # connector in compose.tunnel.yaml share it. Not internal: Watchdog posts to Discord and the connector reaches
+  # Cloudflare. Watchdog reaches other projects' containers through the Docker socket, not a network.
+  edge: {}

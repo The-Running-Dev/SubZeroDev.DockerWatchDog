@@ -7,7 +7,7 @@ The image follows `:latest` and Watchdog can update itself. There is no deploy j
 ## Prepare the Kuma cutover
 
 1. Record the running image digest, current Watchdog auth status, Kuma version, notification fields and monitor assignments. Check which other machine callers use Watchdog, including CI jobs calling `/restart-project`. Inspect only the necessary Docker fields to avoid exposing environment secrets.
-2. From the Kuma container, confirm `watchdog` resolves on `proxy-net`, port 80 is reachable and `http://watchdog/health` returns Watchdog JSON. Verify both containers are on a trusted Docker network and Watchdog has no host port published. The internal HTTP request carries the key without TLS. The public hostname goes through Cloudflare Access, which does not accept Watchdog's API key as an Access credential.
+2. Kuma and Watchdog share no Docker network: Watchdog is on its own `watchdog_edge`, which only Watchdog and its tunnel connector join. The internal route needs a pair network, created by Watchdog and joined by Kuma, before this cutover (SubZeroDev.Infra `docs/proxy-net-split.md`, section 4). Once it exists, confirm from the Kuma container that `watchdog` resolves, port 80 is reachable and `http://watchdog/health` returns Watchdog JSON, and that Watchdog has no host port published. The internal HTTP request carries the key without TLS. The public hostname goes through Cloudflare Access, which does not accept Watchdog's API key as an Access credential.
 3. Reuse the active Watchdog key if available, or generate a new strong key in the owner's secret manager, such as 48 random alphanumeric characters. Make it available as the sensitive `TF_VAR_watchdog_api_key` input in the owner environment and transfer it privately to Kuma. Key generation is independent of OpenTofu apply. Keep it out of command history, logs, screenshots and tracked configuration. Treat it and Kuma backups as privileged because the key grants access to protected Watchdog routes beyond `/restart`.
 4. Show the owner the redacted notification diff, affected callers, stack plan, validation target and rollback. Obtain explicit approval before saving production settings or deploying. Stage the Kuma notification and other callers before activating the new key. If an existing key is being rotated, coordinate a maintenance window because the application accepts one key at a time.
 
@@ -19,7 +19,7 @@ The image follows `:latest` and Watchdog can update itself. There is no deploy j
 | Additional Headers | `{"x-api-key":"<watchdog-api-key>"}` |
 | Monitor description | `container-<exact-Docker-container-name>` |
 
-Preserve existing notification assignments. The public URL and the port/network configuration do not need to change for this rollout. Keep browser identity changes separate from service authentication.
+Preserve existing notification assignments. The public URL and the port configuration do not need to change for this rollout. The network does: see step 2. Keep browser identity changes separate from service authentication.
 
 ## Apply and verify after approval
 

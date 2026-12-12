@@ -1,5 +1,5 @@
-# Cloudflare Tunnel connector for watchdog.subzerodev.com. It joins `proxy-net`, where `watchdog` lives, so
-# nothing is published on the host. TUNNEL_TOKEN comes from the stack environment (deploy/, OpenTofu).
+# Cloudflare Tunnel connector for watchdog.subzerodev.com. It joins the stack's `edge` network, where
+# `watchdog` lives, so nothing is published on the host. TUNNEL_TOKEN comes from the stack environment (deploy/, OpenTofu).
 # Layer it over docker-compose.yml.
 services:
   cloudflared:
@@ -16,6 +16,6 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
     networks:
-      - proxy-net
+      - edge
     depends_on:
       - watchdog
