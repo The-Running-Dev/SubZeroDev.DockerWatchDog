@@ -28,4 +28,4 @@ check_missing_key
 ApiKey='' check_missing_key
 
 ApiKey=compose-test-key "${auth_compose[@]}" config --format json |
-  jq -e '.services.watchdog | .environment.ApiKey == "compose-test-key" and ((.ports // []) | length == 0) and (.networks | has("proxy-net"))' >/dev/null
+  jq -e '.services.watchdog | .environment.ApiKey == "compose-test-key" and ((.ports // []) | length == 0) and (.networks | has("edge"))' >/dev/null
