@@ -19,9 +19,16 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - edge
+      - restart
 
 networks:
   # Compose owns this network and names it after the project (`watchdog_edge` on the VPS). Watchdog and the tunnel
   # connector in compose.tunnel.yaml share it. Not internal: Watchdog posts to Discord and the connector reaches
   # Cloudflare. Watchdog reaches other projects' containers through the Docker socket, not a network.
   edge: {}
+  # Uptime Kuma calls http://watchdog/restart over this one. Only Watchdog and Kuma (stack `uptime`, which joins it as
+  # external) are on it, and it has no route to the internet. Watchdog's API controls Docker, so nothing else may join.
+  # SubZeroDev.Infra's exposure allowlist lists it.
+  restart:
+    name: watchdog-restart
+    internal: true
