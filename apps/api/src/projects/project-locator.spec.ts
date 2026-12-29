@@ -1,6 +1,15 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { tempTree } from '../../test/helpers.js';
-import { asRunFor, composeFileArgs, envFileArgs, findProject, isValidProjectName } from './project-locator.js';
+import {
+  asRunFor,
+  composeFileArgs,
+  envFileArgs,
+  findOnlyProject,
+  findProject,
+  findRunDirectory,
+  isValidProjectName,
+  portainerStack,
+} from './project-locator.js';
 
 const tree = tempTree({
   'a/web/README.md': '',
@@ -15,6 +24,11 @@ const tree = tempTree({
   'portainer/compose/27/abc123/stack.env': '',
   'portainer/compose/36/def456/deploy/edge/compose.yaml': '',
   'portainer/compose/36/def456/deploy/edge/.env': '',
+  'portainer/compose/36/def456/deploy/api/compose.yaml': '',
+  'portainer/compose/39/fff999/stack.env': '',
+  'portainer/compose/39/fff999/deploy/api/compose.yaml': '',
+  'portainer/compose/43/v1/docker-compose.yml': '',
+  'portainer/compose/47/v1/docker-compose.yml': '',
 });
 
 afterAll(() => tree.dispose());
@@ -135,5 +149,53 @@ describe('isValidProjectName', () => {
 describe('composeFileArgs', () => {
   it('returns null without compose files', () => {
     expect(composeFileArgs(['README.md', 'docker-compose.yml.bak'])).toBeNull();
+  });
+});
+
+describe('findRunDirectory', () => {
+  const found = async (workingDir: string) =>
+    (await findRunDirectory(tree.root, workingDir))?.directory.replaceAll('\\', '/').slice(tree.root.length + 1);
+
+  it('takes the stack compose ran, not the first one with the same directory name', async () => {
+    expect(await found('/data/compose/47/v1')).toBe('portainer/compose/47/v1');
+    expect(await found('/data/compose/39/fff999/deploy/api')).toBe('portainer/compose/39/fff999/deploy/api');
+  });
+
+  it('matches a root that is a mount of a parent directory', async () => {
+    expect(await found('/home/me/apps/c/web')).toBe('c/web');
+    expect(await found('/srv/media')).toBe('media');
+  });
+
+  it('gives nothing for a directory that is not here, or one that could be several', async () => {
+    expect(await found('/data/compose/99/v1')).toBeUndefined();
+    expect(await found('/home/me/apps/web')).toBeUndefined();
+    expect(await found('/')).toBeUndefined();
+  });
+});
+
+describe('findOnlyProject', () => {
+  it('gives a project only when one directory has its name', async () => {
+    expect(await findOnlyProject(tree.root, 'edge')).not.toBeNull();
+    expect(await findOnlyProject(tree.root, 'v1')).toBeNull();
+    expect(await findOnlyProject(tree.root, 'nope')).toBeNull();
+  });
+});
+
+describe("a Portainer stack's checkout", () => {
+  it('passes the stack.env at its top to a compose file further down', async () => {
+    const workingDir = '/data/compose/39/fff999/deploy/api';
+    const project = await asRunFor((await findRunDirectory(tree.root, workingDir))!, {
+      project: 'api',
+      workingDir,
+      configFiles: `${workingDir}/compose.yaml`,
+    });
+
+    expect(project.composeArgs.slice(-2)).toEqual(['--env-file', '../../stack.env']);
+  });
+
+  it('is the same stack after a redeploy', () => {
+    expect(portainerStack('/data/compose/34/aaa/vps')).toBe('/data/compose/34');
+    expect(portainerStack('/data/compose/34/bbb/vps')).toBe('/data/compose/34');
+    expect(portainerStack('/srv/apps/web')).toBeUndefined();
   });
 });

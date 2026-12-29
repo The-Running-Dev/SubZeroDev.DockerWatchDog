@@ -104,7 +104,7 @@ export class LegacyController {
       );
 
       if (isTest) {
-        const project = await this.projects.locate(name);
+        const project = await this.projects.locateByName(name);
 
         return {
           status: `Test Mode: Would Restart Project '${name}' in ${project?.directory} (additionalArgs=${JSON.stringify(additionalArgs)})`,
