@@ -69,7 +69,7 @@ Authentication is **off** until you set `ApiKey`, or both `AdminUser` and `Admin
 
 For webhooks, set `ApiKey`: login tokens expire.
 
-- **Never leave authentication off**, even on a private network. Without it, anyone who reaches the port controls your containers. Pages on other sites are refused when a browser shows where they come from, but this does not cover DNS rebinding, and it does nothing against anyone calling the port directly.
+- **Never leave authentication off**, even on a private network. Without it, anyone who reaches the port controls your containers. Pages on other sites are refused when a browser shows where they come from, but this does not cover DNS rebinding, and it does nothing against anyone calling the port directly. Behind a reverse proxy, forward the public `Host` or set `X-Forwarded-Host`, or the UI's own requests may be refused over plain HTTP.
 - The watchdog serves plain HTTP. Put it behind a reverse proxy with TLS before credentials cross a network.
 - There is no rate limit or lockout on the login or the API key. Use long random values.
 - Keep it off the public internet. Bind the port to `127.0.0.1` or a private interface.
