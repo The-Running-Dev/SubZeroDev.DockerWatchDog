@@ -7,7 +7,16 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', 'app/**', 'legacy/**', 'deploy/**'],
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      'app/**',
+      'legacy/**',
+      'deploy/**',
+      'website/build/**',
+      'website/.docusaurus/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
