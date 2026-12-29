@@ -3,6 +3,7 @@ import { OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websoc
 import type { Containers, LogEntry, RestartEvent, UpdateRun } from '@subzerodev/watchdog-shared';
 import type { Server } from 'socket.io';
 import { AuthService } from '../auth/auth.service.js';
+import { isCrossOrigin } from '../auth/cross-origin.js';
 import { WatchdogEvents } from '../events.js';
 
 /** Socket.io event names the UI listens for. */
@@ -14,8 +15,8 @@ export const SocketEvents = {
 } as const;
 
 /**
- * Pushes logs, container changes and restart results to the UI. Same origin only (no CORS);
- * when auth is on, the handshake must carry the API key or a login token.
+ * Pushes logs, container changes and restart results to the UI. When auth is on, the handshake
+ * must carry the API key or a login token; when off, pages on other sites are refused.
  */
 @WebSocketGateway()
 export class EventsGateway implements OnGatewayInit {
@@ -31,7 +32,9 @@ export class EventsGateway implements OnGatewayInit {
       const apiKey = typeof auth.apiKey === 'string' ? auth.apiKey : Array.isArray(header) ? header[0] : header;
       const token = typeof auth.token === 'string' ? auth.token : undefined;
 
-      next(this.auth.authenticate({ apiKey, token }) ? undefined : new Error('Unauthorized'));
+      const foreign = !this.auth.enabled && isCrossOrigin(headers);
+
+      next(!foreign && this.auth.authenticate({ apiKey, token }) ? undefined : new Error('Unauthorized'));
     });
   }
 

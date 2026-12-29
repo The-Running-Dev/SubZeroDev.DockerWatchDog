@@ -112,6 +112,8 @@ Other environment variables:
 
 Off by default, as before. Set `ApiKey` to require it on every route except `/health`, `/api/auth/status` and `/api/auth/login`; clients send it in the `x-api-key` header (the UI can also sign in with it). Set `AdminUser` and `AdminPassword` to sign in to the UI with a password; requests then carry `Authorization: Bearer <token>`.
 
+While it is off, anyone who can reach the port controls the containers. Browser pages on other sites are still refused: a request that changes something (403) and a socket.io connection. Behind a reverse proxy, forward the public `Host` or set `X-Forwarded-Host`.
+
 With `ApiKey` set, add the header to the Uptime Kuma webhook (below) and to any CI step that calls the watchdog.
 
 ## API

@@ -1,7 +1,8 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { AuthService } from './auth.service.js';
+import { isCrossOrigin } from './cross-origin.js';
 import { IS_PUBLIC } from './public.decorator.js';
 
 /** Applied to every HTTP route (APP_GUARD). Socket.io connections are checked on the handshake. */
@@ -13,7 +14,9 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
-    if (!this.auth.enabled || context.getType() !== 'http') return true;
+    if (context.getType() !== 'http') return true;
+
+    if (!this.auth.enabled) return refuseCrossOriginWrites(context.switchToHttp().getRequest<Request>());
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [context.getHandler(), context.getClass()]);
 
@@ -25,6 +28,13 @@ export class AuthGuard implements CanActivate {
 
     throw new UnauthorizedException('A valid API key or login token is required');
   }
+}
+
+/** With auth on, the credentials are headers a browser never adds by itself, so this is not needed. */
+function refuseCrossOriginWrites(request: Request): true {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method) || !isCrossOrigin(request.headers)) return true;
+
+  throw new ForbiddenException('Requests from another site are refused while authentication is off');
 }
 
 export function credentialsFrom(headers: Record<string, string | string[] | undefined>): {
