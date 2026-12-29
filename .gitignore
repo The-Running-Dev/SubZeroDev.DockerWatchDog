@@ -19,3 +19,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Public site
+website/.docusaurus/
+website/build/
+website/site/dist/
