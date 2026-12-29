@@ -46,7 +46,7 @@ services:
 
 The UI is at `http://<host>:7000/`. The VPS deployment (Portainer stack, Cloudflare tunnel) is in [`vps/`](vps) and [`deploy/`](deploy).
 
-Each Compose project lives in its own folder under `/projects` with a `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml` or `docker-compose.*.yml` file; the watchdog runs `docker compose` from that folder. A Portainer `stack.env` there is passed with `--env-file`.
+Each Compose project lives in its own folder under `/projects` with a `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml` or `docker-compose.*.yml` file; the watchdog runs `docker compose` from that folder. A Portainer `stack.env` there is passed with `--env-file`. For a project that has containers, the folder is the one Compose recorded on them, matched against `/projects`; a folder with the project's name is used instead only when there is exactly one. A Portainer `stack.env` at the top of the stack's checkout is passed too.
 
 For a project that has containers, the watchdog uses the project name and the compose and env files that compose recorded on them. This applies when the updater recreates it, when one of its containers is recreated and when it is restarted by name, where the name is the compose project name. A project without containers is found by its folder name. A Portainer stack therefore keeps its name and all of its compose files, even though it runs from a commit-hash folder (mount Portainer's data folder under `/projects`).
 

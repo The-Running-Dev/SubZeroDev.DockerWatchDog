@@ -11,6 +11,8 @@ const tree = tempTree({
   'portainer/compose/27/abc123/compose.yaml': '',
   'portainer/compose/27/abc123/compose.tunnel.yaml': '',
   'portainer/compose/27/abc123/stack.env': '',
+  'portainer/compose/43/v1/docker-compose.yml': '',
+  'portainer/compose/47/v1/docker-compose.yml': '',
 });
 
 describe('Projects, containers and the webhook', () => {
@@ -111,6 +113,38 @@ describe('Projects, containers and the webhook', () => {
       'docker-compose.prod.yml',
       'pull',
     ]);
+  });
+
+  it('runs the stack compose ran, not another one with the same directory name', async () => {
+    t.docker.containers.push(
+      container('shared-db', { project: 'shared', service: 'db', workingDir: '/data/compose/47/v1' }),
+    );
+
+    await request(server()).post('/api/projects/shared/restart').send({}).expect(200);
+
+    expect(t.runner.calls[0]?.cwd?.replaceAll('\\', '/')).toMatch(/portainer\/compose\/47\/v1$/);
+  });
+
+  it('runs nothing when the directory compose ran in is not there and the name does not settle it', async () => {
+    t.docker.containers.push(
+      container('gone-db', { project: 'gone', service: 'db', workingDir: '/data/compose/99/v1' }),
+    );
+
+    await request(server()).post('/api/projects/gone/restart').send({}).expect(404);
+
+    expect(t.runner.calls).toEqual([]);
+  });
+
+  it('takes a redeployed stack from its newest container when an older one names a deleted checkout', async () => {
+    const stale = container('shop-db', { project: 'shop', service: 'db', workingDir: '/data/compose/27/old999' });
+    const fresh = container('shop-app', { project: 'shop', service: 'app', workingDir: '/data/compose/27/abc123' });
+
+    fresh.CreatedAt = new Date(1000).toISOString();
+    t.docker.containers.push(stale, fresh);
+
+    await request(server()).post('/api/containers/shop-db/restart').send({}).expect(200);
+
+    expect(t.runner.calls[0]?.cwd?.replaceAll('\\', '/')).toMatch(/portainer\/compose\/27\/abc123$/);
   });
 
   it('finds a project by directory when the engine cannot be reached', async () => {
