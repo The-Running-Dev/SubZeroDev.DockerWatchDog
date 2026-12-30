@@ -32,7 +32,7 @@ Put this in a folder of its own, for example `/srv/watchdog/compose.yaml`:
 ```yaml
 services:
   watchdog:
-    image: ghcr.io/the-running-dev/subzerodev-watchdog:0.14.0
+    image: ghcr.io/the-running-dev/subzerodev-watchdog:0.16.0
     container_name: watchdog
     restart: unless-stopped
     environment:

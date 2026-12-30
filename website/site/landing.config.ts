@@ -94,7 +94,7 @@ docker compose --project-name shop
     <ul class="edges warnings">
       <li><strong>It is root on the host.</strong> It holds the Docker socket and its container runs as root.</li>
       <li><strong>The defaults act immediately.</strong> On first start it updates projects, removes unused images across the host and passes <code>--remove-orphans</code> to Compose. Services you stopped by hand in an updated project are started again.</li>
-      <li><strong>Authentication is off until you set it.</strong> Without it, anyone who reaches the port can restart containers, hard reset projects and delete their volumes, and a malicious web page opened on a machine that can reach it can start an update or a restart.</li>
+      <li><strong>Authentication is off until you set it.</strong> Without it, anyone who reaches the port can restart containers, hard reset projects and delete their volumes, and anyone who can call the port can also start an update. From 0.15.0, requests from web pages on other sites are refused when the browser shows where they come from; this does not cover DNS rebinding.</li>
       <li><strong>The health monitor cannot be turned off.</strong> It covers every container on the host with a health check, including projects you exclude from updates, with no retry limit.</li>
       <li><strong>Mount your projects at the same path inside and outside the container.</strong> Otherwise relative volume paths point somewhere else, and a recreated container can start without its data.</li>
       <li><strong>There is no rollback, and deleted volumes do not come back.</strong> Back up first.</li>
